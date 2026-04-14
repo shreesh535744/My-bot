@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>YT Chat Hacker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom Styles for Native Feel & Glassmorphism */
+        body {
+            background-color: #0f172a;
+            background-image: radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%), 
+                              radial-gradient(at 50% 0%, hsla(225,39%,30%,1) 0, transparent 50%), 
+                              radial-gradient(at 100% 0%, hsla(339,49%,30%,1) 0, transparent 50%);
+            background-attachment: fixed;
+            color: white;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        .glass {
+            background: rgba(30, 41, 59, 0.4);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .glass-input {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .glass-input:focus {
+            outline: none;
+            border-color: rgba(167, 139, 250, 0.5);
+            box-shadow: 0 0 0 2px rgba(167, 139, 250, 0.2);
+        }
+
+        /* Hide scrollbar for a cleaner app feel */
+        ::-webkit-scrollbar { width: 0px; background: transparent; }
+        * { scrollbar-width: none; }
+
+        .spinner {
+            border: 3px solid rgba(255,255,255,0.1);
+            border-top: 3px solid #a855f7;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Chat bubbles */
+        .msg-user {
+            background: linear-gradient(135deg, #8b5cf6, #3b82f6);
+            border-bottom-right-radius: 4px;
+        }
+        .msg-ai {
+            background: rgba(51, 65, 85, 0.7);
+            border-bottom-left-radius: 4px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+    </style>
+</head>
+<body class="h-screen w-full overflow-hidden flex justify-center text-sm font-sans">
+
+    <div class="w-full max-w-md h-full flex flex-col relative shadow-2xl bg-black/20">
+        
+        <header class="glass px-4 py-4 flex justify-between items-center z-10">
+            <h1 class="text-lg font-bold bg-clip-text text-transparent bg-gradient-to-r from-purple-400 to-blue-400">
+                YT Chat Hacker
+            </h1>
+            <button id="openSettingsBtn" class="p-2 rounded-full hover:bg-white/10 transition">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            </button>
+        </header>
+
+        <div class="glass px-4 py-3 flex gap-2 border-b border-white/5 z-10">
+            <input type="text" id="ytUrlInput" placeholder="Paste YouTube URL here..." 
+                   class="glass-input flex-1 rounded-xl px-3 py-2 text-white placeholder-gray-400">
+            <button id="loadVideoBtn" class="bg-purple-600 hover:bg-purple-500 text-white font-semibold py-2 px-4 rounded-xl flex items-center justify-center min-w-[90px] transition">
+                <span id="loadText">Load</span>
+                <div id="loadSpinner" class="spinner hidden"></div>
+            </button>
+        </div>
+        
+        <div id="statusBanner" class="text-xs text-center py-1 bg-green-500/20 text-green-300 hidden transition-all">
+            ✓ Transcript Loaded
+        </div>
+
+        <div id="chatBox" class="flex-1 overflow-y-auto p-4 flex flex-col gap-4 pb-20">
+            <div class="text-center text-gray-400 mt-10 text-sm">
+                Paste a YouTube link above, load it, then ask me anything about the video!
+            </div>
+        </div>
+
+        <div class="glass p-3 absolute bottom-0 left-0 w-full z-10">
+            <form id="chatForm" class="flex gap-2 relative">
+                <input type="text" id="chatInput" placeholder="Ask about the video..." disabled
+                       class="glass-input flex-1 rounded-2xl pl-4 pr-12 py-3 text-white placeholder-gray-400 disabled:opacity-50">
+                <button type="submit" id="sendBtn" disabled class="absolute right-2 top-2 p-2 text-purple-400 hover:text-purple-300 disabled:opacity-50 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                </button>
+            </form>
+        </div>
+
+        <div id="settingsModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex justify-center items-center p-4">
+            <div class="glass w-full max-w-sm rounded-2xl p-6 transform transition-all shadow-2xl">
+                <div class="flex justify-between items-center mb-5">
+                    <h2 class="text-lg font-semibold text-white">⚙️ API Settings</h2>
+                    <button id="closeSettingsBtn" class="text-gray-400 hover:text-white">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                    </button>
+                </div>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs text-gray-400 mb-1">OpenRouter API Key</label>
+                        <input type="password" id="apiKeyInput" placeholder="sk-or-v1-..." 
+                               class="glass-input w-full rounded-xl px-3 py-2 text-white placeholder-gray-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-gray-400 mb-1">Model Name</label>
+                        <input type="text" id="modelNameInput" placeholder="e.g., google/gemini-2.5-flash" 
+                               class="glass-input w-full rounded-xl px-3 py-2 text-white placeholder-gray-500">
+                        <p class="text-[10px] text-gray-500 mt-1">Must exactly match OpenRouter model ID.</p>
+                    </div>
+                    <button id="saveSettingsBtn" class="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white font-semibold py-2.5 rounded-xl transition mt-2">
+                        Save Settings
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Core State
+        let videoContext = "";
+        let chatHistory = [];
+
+        // DOM Elements
+        const ytUrlInput = document.getElementById('ytUrlInput');
+        const loadVideoBtn = document.getElementById('loadVideoBtn');
+        const loadText = document.getElementById('loadText');
+        const loadSpinner = document.getElementById('loadSpinner');
+        const statusBanner = document.getElementById('statusBanner');
+        
+        const chatBox = document.getElementById('chatBox');
+        const chatForm = document.getElementById('chatForm');
+        const chatInput = document.getElementById('chatInput');
+        const sendBtn = document.getElementById('sendBtn');
+        
+        const settingsModal = document.getElementById('settingsModal');
+        const openSettingsBtn = document.getElementById('openSettingsBtn');
+        const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+        const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+        const apiKeyInput = document.getElementById('apiKeyInput');
+        const modelNameInput = document.getElementById('modelNameInput');
+
+        // Initialization
+        function init() {
+            const savedKey = localStorage.getItem('or_api_key');
+            const savedModel = localStorage.getItem('or_model_name');
+            if (savedKey) apiKeyInput.value = savedKey;
+            if (savedModel) modelNameInput.value = savedModel;
+            
+            if (!savedKey || !savedModel) {
+                settingsModal.classList.remove('hidden');
+            }
+        }
+
+        // Settings Logic
+        openSettingsBtn.addEventListener('click', () => settingsModal.classList.remove('hidden'));
+        closeSettingsBtn.addEventListener('click', () => settingsModal.classList.add('hidden'));
+        saveSettingsBtn.addEventListener('click', () => {
+            const key = apiKeyInput.value.trim();
+            const model = modelNameInput.value.trim();
+            if(!key || !model) {
+                alert("Both API Key and Model Name are required.");
+                return;
+            }
+            localStorage.setItem('or_api_key', key);
+            localStorage.setItem('or_model_name', model);
+            settingsModal.classList.add('hidden');
+        });
+
+        // Transcript Fetching (The Hack)
+        loadVideoBtn.addEventListener('click', async () => {
+            const url = ytUrlInput.value.trim();
+            if (!url) return alert("Please enter a YouTube URL");
+
+            // UI Loading state
+            loadText.classList.add('hidden');
+            loadSpinner.classList.remove('hidden');
+            loadVideoBtn.disabled = true;
+            statusBanner.classList.add('hidden');
+
+            try {
+                // Fetch from Jina Reader API
+                const response = await fetch(`https://r.jina.ai/${encodeURIComponent(url)}`);
+                if (!response.ok) throw new Error("Failed to fetch transcript.");
+                
+                videoContext = await response.text();
+                
+                // UI Success state
+                statusBanner.classList.remove('hidden');
+                chatInput.disabled = false;
+                sendBtn.disabled = false;
+                
+                // Clear chat & reset history
+                chatBox.innerHTML = '';
+                chatHistory = [];
+                addMessageToChat('System', "Video context loaded! What would you like to know?", 'msg-ai');
+                
+            } catch (error) {
+                alert("Error loading video: " + error.message);
+            } finally {
+                // UI Reset state
+                loadText.classList.remove('hidden');
+                loadSpinner.classList.add('hidden');
+                loadVideoBtn.disabled = false;
+            }
+        });
+
+        // Chat Logic
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const text = chatInput.value.trim();
+            if (!text || !videoContext) return;
+
+            const apiKey = localStorage.getItem('or_api_key');
+            const modelName = localStorage.getItem('or_model_name');
+
+            if (!apiKey || !modelName) {
+                settingsModal.classList.remove('hidden');
+                return alert("Please configure API settings first.");
+            }
+
+            // Append User message
+            addMessageToChat('You', text, 'msg-user');
+            chatInput.value = '';
+            chatHistory.push({ role: "user", content: text });
+
+            // Create loading placeholder
+            const typingId = 'typing-' + Date.now();
+            addTypingIndicator(typingId);
+
+            try {
+                // Prepare OpenRouter request
+                const messagesPayload = [
+                    { 
+                        role: "system", 
+                        content: `You are a helpful assistant analyzing a YouTube video. Use the following video transcript/context to answer user questions accurately. \n\n<video_context>\n${videoContext}\n</video_context>` 
+                    },
+                    ...chatHistory
+                ];
+
+                const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+                    method: "POST",
+                    headers: {
+                        "Authorization": `Bearer ${apiKey}`,
+                        "Content-Type": "application/json",
+                        "HTTP-Referer": window.location.href, // Recommended by OpenRouter
+                        "X-Title": "YT Chat Hacker" // Recommended by OpenRouter
+                    },
+                    body: JSON.stringify({
+                        model: modelName,
+                        messages: messagesPayload
+                    })
+                });
+
+                const data = await response.json();
+                removeTypingIndicator(typingId);
+
+                if (data.error) {
+                    throw new Error(data.error.message || "API Error");
+                }
+
+                const aiResponse = data.choices[0].message.content;
+                chatHistory.push({ role: "assistant", content: aiResponse });
+                addMessageToChat('AI', aiResponse, 'msg-ai');
+
+            } catch (error) {
+                removeTypingIndicator(typingId);
+                addMessageToChat('Error', error.message, 'bg-red-900/50 text-red-200 border-red-500/50');
+                chatHistory.pop(); // Remove the user message from history if call failed
+            }
+        });
+
+        // UI Helpers
+        function addMessageToChat(sender, text, className) {
+            const wrapperDiv = document.createElement('div');
+            wrapperDiv.className = `flex w-full ${sender === 'You' ? 'justify-end' : 'justify-start'}`;
+            
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `max-w-[85%] rounded-2xl px-4 py-2.5 shadow-sm text-[15px] leading-relaxed ${className}`;
+            
+            // Basic markdown handling for bold and newlines
+            const formattedText = text
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\n/g, '<br>');
+
+            msgDiv.innerHTML = formattedText;
+            wrapperDiv.appendChild(msgDiv);
+            chatBox.appendChild(wrapperDiv);
+            scrollToBottom();
+        }
+
+        function addTypingIndicator(id) {
+            const wrapperDiv = document.createElement('div');
+            wrapperDiv.id = id;
+            wrapperDiv.className = `flex w-full justify-start`;
+            
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `max-w-[85%] rounded-2xl px-4 py-3 msg-ai flex gap-1 items-center`;
+            
+            // Simple bounce dots
+            msgDiv.innerHTML = `
+                <div class="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 0s"></div>
+                <div class="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 0.15s"></div>
+                <div class="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 0.3s"></div>
+            `;
+            
+            wrapperDiv.appendChild(msgDiv);
+            chatBox.appendChild(wrapperDiv);
+            scrollToBottom();
+        }
+
+        function removeTypingIndicator(id) {
+            const el = document.getElementById(id);
+            if (el) el.remove();
+        }
+
+        function scrollToBottom() {
+            chatBox.scrollTo({ top: chatBox.scrollHeight, behavior: 'smooth' });
+        }
+
+        // Boot
+        init();
+    </script>
+</body>
+  </html>
+  
